@@ -110,11 +110,38 @@ With a typical $0\text{ V}$ turn-off drive ($V_{\text{GS,off}} = 0\text{ V}$), a
 
 * Penalty of negative gate-off bias: Notice from $V_{\text{SD}} \approx V_{\text{th}} - V_{\text{GS,off}} + I_L R_{\text{SD}}$ that driving a GaN gate to $-3\text{ V}$ when OFF pushes $V_{\text{SD}}$ up to $\sim 5\text{ V}$, more than doubling dead-time losses. That is why low-voltage GaN buck stages usually turn off to $0\text{ V}$ rather than a negative rail.
 
+### Inductor ripple current reduction (version 1)
+
 Now, I want to reduce the current ripple even further down to 5%, so ΔI = 0.05 × 8.33 A ≈ 0.42 A.  
 
 L = Vout(1 − D) / (fsw · ΔI) = 12 × 0.75 / (1 MHz × 0.42 A) ≈ 21.6 µH ≈ 22 µH.
 
-<img width="1902" height="885" alt="image" src="https://github.com/user-attachments/assets/b56b9321-97c5-4843-ba52-f7be4d41eb16" />
+<img width="1902" height="885" alt="image" src="https://github.com/user-attachments/assets/b56b9321-97c5-4843-ba52-f7be4d41eb16" />  
+
+| Quantity | Before (3.3 µH) | After (22 µH) |
+|---|---|---|
+| Inductor ripple (p-p) | ≈ 2.7 A | ≈ 0.41 A |
+| Peak inductor current | ≈ 9.7 A | ≈ 8.5 A |
+| Output voltage ripple | ≈ 15–25 mV | ≈ 3–4 mV (ΔI/(8·fsw·C) ≈ 2.3 mV, plus ΔI × ESR ≈ 1.2 mV) |
+| LC natural frequency | ≈ 18.7 kHz | ≈ 7.2 kHz (period ≈ 139 µs) |
+| Q = R·√(C/L) | ≈ 3.7 | ≈ 1.44 |
+| Start-up overshoot | ≈ 65% (about 20 V) | ≈ 30% (about 15–16 V) |
+| Inductor current slew (Vin−Vout)/L | ≈ 11 A/µs | ≈ 1.6 A/µs |
+| Minimum load for continuous conduction | ≈ 1.4 A | ≈ 0.2 A |  
+
+### Replacing the ideal GaN model with EPC2218 GaN model  
+
+Requirement |	Your converter |	EPC2218 |	Verdict |
+|---|---|---|---|
+Voltage |	48 V input (a 48 V bus can reach 55–60 V), plus switching overshoot |	100 V continuous, 120 V repetitive transient | Good margin (48% of rating at nominal) |
+Current	| 8.4 A average, about 8.6 A peak |	60 A continuous, 309 A pulsed	| Hugely oversized |
+Gate drive |	Logic-level 5 V drive |	5 V drive, 6 V max	| Standard for eGaN |
+Models |	Needed a vendor SPICE model |	Available on EPC's site |	Good |  
+
+**Cons**: It might be oversized for 8A at 1MHz  
+
+* Conduction loss is tiny. With 8.4 A RMS: high side ≈ 8.4² × 3.2 mΩ × 0.25 ≈ 0.06 W, low side ≈ 0.17 W, so about 0.2 W in total. The die is rated for 60 A, so you use a small fraction of it.
+* Switching loss is large in comparison. The output-capacitance energy is about ½ × 740 pF × 50² ≈ 0.9 µJ per device per cycle (datasheet effective Coss, energy related). At 1 MHz, with both FETs involved, that is on the order of 1–2 W. The overlap loss during the hard-switched turn-on, estimated at about ½ × 48 V × 8.4 A × 5 ns ≈ 1 µJ, adds roughly another 1 W at 1 MHz. Gate-drive loss is only about 0.1 W.
 
 
 
