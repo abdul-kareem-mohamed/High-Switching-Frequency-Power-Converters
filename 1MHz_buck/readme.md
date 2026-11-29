@@ -140,8 +140,29 @@ Models |	Needed a vendor SPICE model |	Available on EPC's site |	Good |
 
 **Cons**: It might be oversized for 8A at 1MHz  
 
-* Conduction loss is tiny. With 8.4 A RMS: high side ≈ 8.4² × 3.2 mΩ × 0.25 ≈ 0.06 W, low side ≈ 0.17 W, so about 0.2 W in total. The die is rated for 60 A, so you use a small fraction of it.
+* Conduction loss is tiny. With 8.4 A RMS: high side ≈ 8.4² × 3.2 mΩ × 0.25 ≈ 0.06 W, low side ≈ 0.17 W, so about 0.2 W in total. The die is rated for 60 A, but only using a small fraction of it.
 * Switching loss is large in comparison. The output-capacitance energy is about ½ × 740 pF × 50² ≈ 0.9 µJ per device per cycle (datasheet effective Coss, energy related). At 1 MHz, with both FETs involved, that is on the order of 1–2 W. The overlap loss during the hard-switched turn-on, estimated at about ½ × 48 V × 8.4 A × 5 ns ≈ 1 µJ, adds roughly another 1 W at 1 MHz. Gate-drive loss is only about 0.1 W.
+
+### Gate Driver Selection  
+
+1. Datasheet numbers that set the requirements
+
+Parameter |	Datasheet |	What it means for the driver |
+|---|---|---|
+Gate drive |	5 V on, 0 V off (negative voltage not needed) |	Needs a regulated 5 V output |
+Max VGS	| +6 V / −4 V	| Only 1 V of headroom above 5 V, so the supply must be tight and ringing must stay small |
+VGS(th)	| 1.1 V typ (0.8 min, 2.5 max)	| Low threshold, so the off-state needs a strong pull-down to avoid false turn-on |
+QG	| 10.5 nC typ, 13.6 nC max (5 V, 50 V)	| Sets gate-drive current and power |
+QGD	| 1.5 nC	| Miller charge, which sets the switching speed |
+Ciss / Cmill	| 1189 pF / 4.3 pF (at 50 V)	| Sets the gate-loop damping and the dv/dt coupling |
+RG (internal)	| 0.4 Ω	| Adds to the external gate resistor |
+QOSS	| 46 nC typ (69 max) at 50 V	| Sets how fast the switch node can move |
+
+2. Sizing the drive
+
+* Gate drive power (per FET): P = QG · VG · fsw = 10.5 nC × 5 V × 1 MHz ≈ 53 mW (68 mW at the max QG). For both FETs, about 0.1–0.14 W. The average gate supply current is QG · fsw ≈ 10–14 mA per FET.
+* Gate current for the switching speed: From the datasheet, the VPlateau (or Vgp) is at about 2.05 V (measured at 25 A, VDS = 50 V). Ig = (VDRIVE − Vplateau) / Rg(total) = (5 V − 2.05 V) / Rg(total). Rg(total) = 0.4 Ω (internal, datasheet) + external Rg + driver output resistance. For Rg = 2Ω, Rg(total) = 3.4Ω, then Ig (plateau) = 0.87 A and average Cgd ≈ QGD / ΔV = 1.5 nC / 50 V ≈ 30 pF and dv/dt = Ig/Cgd = 29 V/ns. Turn on voltage fall time, tvf = QGD/Ig = 1.7ns. At the start of turn-on the gate current peaks at about 5 V / Rg(total) (about 1.5 A for 3.4 Ω), so the driver needs to supply roughly 1.5 A peak with that gate resistor. Therefore a driver about 1A or more and a very high current driver is not needed. The edge speed will more likely be limited by how fast the load current can move the output charge (QOSS ≈ 46 nC at 8 A takes about 6 ns).
+
 
 
 
