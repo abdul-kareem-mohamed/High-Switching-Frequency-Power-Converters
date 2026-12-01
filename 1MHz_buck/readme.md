@@ -131,7 +131,7 @@ L = Vout(1 − D) / (fsw · ΔI) = 12 × 0.75 / (1 MHz × 0.42 A) ≈ 21.6 µH �
 
 ### Replacing the ideal GaN model with EPC2218 GaN model  
 
-Requirement |	Your converter |	EPC2218 |	Verdict |
+Requirement |	converter |	EPC2218 |	Verdict |
 |---|---|---|---|
 Voltage |	48 V input (a 48 V bus can reach 55–60 V), plus switching overshoot |	100 V continuous, 120 V repetitive transient | Good margin (48% of rating at nominal) |
 Current	| 8.4 A average, about 8.6 A peak |	60 A continuous, 309 A pulsed	| Hugely oversized |
@@ -160,10 +160,18 @@ QOSS	| 46 nC typ (69 max) at 50 V	| Sets how fast the switch node can move |
 
 2. Sizing the drive
 
-* Gate drive power (per FET): P = QG · VG · fsw = 10.5 nC × 5 V × 1 MHz ≈ 53 mW (68 mW at the max QG). For both FETs, about 0.1–0.14 W. The average gate supply current is QG · fsw ≈ 10–14 mA per FET.
-* Gate current for the switching speed: From the datasheet, the VPlateau (or Vgp) is at about 2.05 V (measured at 25 A, VDS = 50 V). Ig = (VDRIVE − Vplateau) / Rg(total) = (5 V − 2.05 V) / Rg(total). Rg(total) = 0.4 Ω (internal, datasheet) + external Rg + driver output resistance. For Rg = 2Ω, Rg(total) = 3.4Ω, then Ig (plateau) = 0.87 A and average Cgd ≈ QGD / ΔV = 1.5 nC / 50 V ≈ 30 pF and dv/dt = Ig/Cgd = 29 V/ns. Turn on voltage fall time, tvf = QGD/Ig = 1.7ns. At the start of turn-on the gate current peaks at about 5 V / Rg(total) (about 1.5 A for 3.4 Ω), so the driver needs to supply roughly 1.5 A peak with that gate resistor. Therefore a driver about 1A or more and a very high current driver is not needed. The edge speed will more likely be limited by how fast the load current can move the output charge (QOSS ≈ 46 nC at 8 A takes about 6 ns).
+* **Gate drive power (per FET)**: P = QG · VG · fsw = 10.5 nC × 5 V × 1 MHz ≈ 53 mW (68 mW at the max QG). For both FETs, about 0.1–0.14 W. The average gate supply current is QG · fsw ≈ 10–14 mA per FET.
+* **Gate current for the switching speed**: From the datasheet, the VPlateau (or Vgp) is at about 2.05 V (measured at 25 A, VDS = 50 V). Ig = (VDRIVE − Vplateau) / Rg(total) = (5 V − 2.05 V) / Rg(total). Rg(total) = 0.4 Ω (internal, datasheet) + external Rg + driver output resistance. For Rg = 2Ω, Rg(total) = 3.4Ω, then Ig (plateau) = 0.87 A and average Cgd ≈ QGD / ΔV = 1.5 nC / 50 V ≈ 30 pF and dv/dt = Ig/Cgd = 29 V/ns. Turn on voltage fall time, tvf = QGD/Ig = 1.7ns. At the start of turn-on the gate current peaks at about 5 V / Rg(total) (about 1.5 A for 3.4 Ω), so the driver needs to supply roughly 1.5 A peak with that gate resistor. Therefore a driver about 1A or more and a very high current driver is not needed. The edge speed will more likely be limited by how fast the load current can move the output charge (QOSS ≈ 46 nC at 8 A takes about 6 ns).
+* **Gate loop damping**: for critical damping the total series resistance should be at least 2·√(L/Ciss). With 2 nH loop inductance (assumed) and 1.2 nF (at 50V, from datasheet): 2·√(2 nH / 1.2 nF) ≈ 2.6 Ω in total. That total includes the driver output resistance (~1 Ω for a typical GaN driver) and the 0.4 Ω internal gate resistance, so an external Rg of about 1–2 Ω is a sensible start: External Rg = 2.6 − 0.4 (internal, datasheet) − 1 (driver, assumed) ≈ 1.2 Ω. Ringing frequency = 1 / (2π√(L·Ciss)) ≈ 103 MHz.
+* **False turn-on check (the main risk with 1.1 V threshold)**: when the switch node rises, the Miller current Crss · dv/dt flows into the off-state FET's gate. At 4.3 pF and 20 V/ns that is about 86 mA. To keep VGS under the 0.8 V minimum threshold, the total gate pull-down resistance must be below roughly 0.8 V / 86 mA ≈ 9 Ω. That's a rough check using the 50 V value, and Cgd is larger at low VDS, so need a margin. It is easier to meet with a low-resistance pull-down, so a split Rg is common: for example 2–3 Ω for turn-on and 1 Ω (or a diode-bypassed resistor) for turn-off.
 
+3. What to look for in a real driver
 
+* Regulated 5 V gate output, or a driver that is explicitly designed for eGaN FETs, since the margin to 6 V is small.
+* Switch-node voltage rating: at least 100 V (rail is 48 V, with ringing on top), and tolerance of the negative swing during dead time.
+* dv/dt immunity (CMTI): the GaN edges can exceed 50 V/ns on a real board.
+* Propagation delay matching and dead-time control, so you can keep the dead time to about 5–10 ns.
+* Speed: comfortably above 1 MHz, with minimum pulse width well below your 250 ns on-time.
 
 
 
